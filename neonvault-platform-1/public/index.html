@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NEONVAULT — Enter the Grid</title>
+<link rel="stylesheet" href="/vendor/fonts.css">
+<link rel="stylesheet" href="/css/neon.css">
+<script src="/vendor/gsap.min.js"></script>
+<script src="/vendor/ScrollTrigger.min.js"></script>
+<script src="/vendor/three.min.js"></script>
+<style>
+.hero{position:relative;min-height:calc(100vh - 86px);display:flex;flex-direction:column;
+  align-items:center;justify-content:center;text-align:center;overflow:hidden}
+#hero3d{position:absolute;inset:0;z-index:1;opacity:.85}
+.hero h1{font-family:var(--f-disp);font-weight:900;line-height:.95;
+  font-size:clamp(48px,10.5vw,156px);color:#fff;letter-spacing:.04em;text-shadow:var(--glow);
+  position:relative;z-index:3}
+.hero .sub{margin-top:20px;font-size:clamp(14px,2vw,21px);letter-spacing:.5em;
+  text-transform:uppercase;color:var(--purple);z-index:3;font-weight:500}
+.hero .ctas{margin-top:46px;z-index:3;display:flex;gap:22px;flex-wrap:wrap;justify-content:center}
+.scroll-hint{position:absolute;bottom:30px;z-index:3;font-family:var(--f-mono);font-size:11px;
+  letter-spacing:.4em;color:var(--mut);animation:hint 1.8s ease-in-out infinite}
+@keyframes hint{0%,100%{transform:translateY(0);opacity:.5}50%{transform:translateY(10px);opacity:1}}
+
+/* chronos */
+#chronos{text-align:center}
+.clock-wrap{position:relative;width:min(58vw,480px);aspect-ratio:1;margin:5vh auto 0}
+.clock-face{position:absolute;inset:0;border-radius:50%;border:2px solid rgba(168,85,247,.6);
+  box-shadow:var(--glow-sm),inset 0 0 60px rgba(124,58,237,.25);
+  background:radial-gradient(circle at 50% 40%,rgba(76,29,149,.35),rgba(5,1,13,.9) 70%)}
+.clock-face .ring2{position:absolute;inset:7%;border-radius:50%;border:1px dashed rgba(217,70,239,.45);animation:spin 60s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.tick{position:absolute;left:50%;top:50%;width:2px;height:50%;transform-origin:top center}
+.tick::after{content:"";position:absolute;bottom:6px;left:0;width:2px;height:12px;background:var(--purple);box-shadow:0 0 6px var(--purple)}
+.tick.big::after{height:24px;width:3px;background:#fff;box-shadow:0 0 10px var(--magenta)}
+.hand{position:absolute;left:50%;bottom:50%;transform-origin:bottom center;border-radius:6px}
+.hand.h{width:7px;height:26%;background:linear-gradient(#fff,var(--violet));box-shadow:0 0 14px var(--violet);margin-left:-3.5px}
+.hand.m{width:5px;height:38%;background:linear-gradient(#fff,var(--purple));box-shadow:0 0 14px var(--purple);margin-left:-2.5px}
+.hand.s{width:2px;height:44%;background:var(--magenta);box-shadow:0 0 16px var(--magenta);margin-left:-1px}
+.pin{position:absolute;left:50%;top:50%;width:14px;height:14px;border-radius:50%;background:#fff;
+  transform:translate(-50%,-50%);box-shadow:var(--glow-sm)}
+#digital{margin-top:5vh;font-family:var(--f-mono);font-size:clamp(36px,8vw,100px);color:#fff;
+  letter-spacing:.12em;text-shadow:var(--glow);font-variant-numeric:tabular-nums}
+#digital .blink{animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:.15}}
+#dateline{font-family:var(--f-mono);color:var(--purple);letter-spacing:.5em;margin-top:12px;font-size:clamp(10px,1.5vw,15px)}
+
+/* stats */
+#stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:28px;text-align:center}
+.stat .val{font-family:var(--f-disp);font-weight:900;font-size:clamp(38px,5.5vw,68px);color:#fff;text-shadow:var(--glow)}
+.stat .lbl{margin-top:8px;letter-spacing:.4em;font-size:11px;text-transform:uppercase;color:var(--purple);font-family:var(--f-mono)}
+
+/* portal cards */
+.portal{display:block;text-decoration:none}
+.portal .go{margin-top:18px;display:inline-block;font-family:var(--f-mono);font-size:11px;
+  letter-spacing:.35em;color:var(--cyan)}
+</style>
+</head>
+<body data-page="home">
+<main>
+
+<header class="hero">
+  <canvas id="hero3d"></canvas>
+  <h1 class="glitch" data-text="NEONVAULT" data-mouse="14">NEONVAULT</h1>
+  <div class="sub" data-mouse="8">One grid · Six worlds · Zero gatekeeping</div>
+  <div class="ctas">
+    <a class="btn" href="/games">ENTER THE VAULT</a>
+    <a class="btn cy ghost" href="/academy">I'M NEW — TEACH ME</a>
+  </div>
+  <div class="scroll-hint">▼ SCROLL TO DESCEND ▼</div>
+</header>
+
+<section class="pad" id="chronos">
+  <div class="reveal"><div class="kicker">// SYSTEM CLOCK : LIVE</div>
+  <h2 class="title">CHRONOS CORE</h2>
+  <p class="lead" style="margin:0 auto">Synced to your machine in real time. Every second you see is real — and every second is one you could be playing.</p></div>
+  <div class="clock-wrap reveal" data-mouse="20">
+    <div class="clock-face"><div class="ring2"></div></div>
+    <div id="ticks"></div>
+    <div class="hand h" id="hh"></div><div class="hand m" id="mh"></div><div class="hand s" id="sh"></div>
+    <div class="pin"></div>
+  </div>
+  <div id="digital" class="reveal">00<span class="blink">:</span>00<span class="blink">:</span>00</div>
+  <div id="dateline" class="reveal">SYNCING…</div>
+</section>
+
+<div class="marquee"><div class="track" id="mqTrack"></div></div>
+
+<section class="pad">
+  <div class="reveal"><div class="kicker">// THE PLATFORM</div>
+  <h2 class="title">SIX DOORS. ONE GRID.</h2></div>
+  <div class="grid g3" style="margin-top:6vh" id="portals"></div>
+</section>
+
+<section class="pad">
+  <div class="reveal"><div class="kicker">// LIVE TELEMETRY</div>
+  <h2 class="title">THE GRID NEVER SLEEPS</h2></div>
+  <div id="stats" style="margin-top:6vh">
+    <div class="stat reveal"><div class="val" id="st-players">—</div><div class="lbl">Players Jacked In</div></div>
+    <div class="stat reveal"><div class="val" id="st-scores">—</div><div class="lbl">Scores Logged</div></div>
+    <div class="stat reveal"><div class="val" id="st-games">—</div><div class="lbl">Worlds Online</div></div>
+    <div class="stat reveal"><div class="val" id="st-posts">—</div><div class="lbl">Hub Transmissions</div></div>
+  </div>
+  <p class="center dim mono reveal" style="margin-top:5vh;font-size:12px;letter-spacing:.2em" id="engineLine"></p>
+</section>
+
+</main>
+<footer class="nv">
+  <div class="big glitch reveal" data-text="SEE YOU IN THE GRID">SEE YOU IN THE GRID</div>
+  <div class="fine">NEONVAULT © 2026 — FULL-STACK EDITION — RENDERED IN PURE PHOTONS</div>
+</footer>
+
+<script src="/js/app.js"></script>
+<script>
+'use strict';
+/* ---- Three.js wireframe vortex hero ---- */
+(function hero3d(){
+  if(!window.THREE) return;
+  const cv=document.getElementById('hero3d');
+  const renderer=new THREE.WebGLRenderer({canvas:cv,alpha:true,antialias:true});
+  const scene=new THREE.Scene();
+  const cam=new THREE.PerspectiveCamera(70,1,0.1,100);
+  cam.position.z=8;
+  function size(){const r=cv.parentElement.getBoundingClientRect();
+    renderer.setSize(r.width,r.height,false);cam.aspect=r.width/r.height;cam.updateProjectionMatrix();}
+  size();addEventListener('resize',size);
+
+  const group=new THREE.Group();scene.add(group);
+  const mat=new THREE.MeshBasicMaterial({color:0xa855f7,wireframe:true,transparent:true,opacity:.35});
+  const mat2=new THREE.MeshBasicMaterial({color:0xd946ef,wireframe:true,transparent:true,opacity:.22});
+  for(let i=0;i<9;i++){
+    const torus=new THREE.Mesh(new THREE.TorusGeometry(2+i*0.85,0.02+i*0.012,8,80),i%2?mat:mat2);
+    torus.rotation.x=Math.PI/2.2;torus.position.z=-i*1.1;group.add(torus);
+  }
+  const ico=new THREE.Mesh(new THREE.IcosahedronGeometry(1.1,1),
+    new THREE.MeshBasicMaterial({color:0xffffff,wireframe:true,transparent:true,opacity:.5}));
+  group.add(ico);
+  let nmx=0,nmy=0;
+  document.addEventListener('mousemove',e=>{nmx=(e.clientX/innerWidth-.5)*2;nmy=(e.clientY/innerHeight-.5)*2;});
+  (function anim(t){
+    group.rotation.z=t/9000;
+    group.rotation.y+= (nmx*0.25-group.rotation.y)*0.04;
+    group.rotation.x+= (nmy*0.18-group.rotation.x)*0.04;
+    ico.rotation.x=t/2400;ico.rotation.y=t/1900;
+    group.children.forEach((m,i)=>{ if(m!==ico) m.rotation.z=t/4000*(i%2?1:-1); });
+    renderer.render(scene,cam);
+    requestAnimationFrame(anim);
+  })(0);
+})();
+
+/* ---- giant clock ---- */
+(function clock(){
+  const ticks=document.getElementById('ticks');
+  for(let k=0;k<60;k++){const d=document.createElement('div');
+    d.className='tick'+(k%5===0?' big':'');d.style.transform='rotate('+(k*6)+'deg)';ticks.appendChild(d);}
+  const hh=document.getElementById('hh'),mh=document.getElementById('mh'),sh=document.getElementById('sh');
+  const digital=document.getElementById('digital'),dateline=document.getElementById('dateline');
+  const pad=n=>String(n).padStart(2,'0');
+  const days=['SUN','MON','TUE','WED','THU','FRI','SAT'];
+  const months=['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+  (function tick(){
+    const now=new Date(),ms=now.getMilliseconds(),s=now.getSeconds(),m=now.getMinutes(),h=now.getHours();
+    sh.style.transform='rotate('+((s+ms/1000)*6)+'deg)';
+    mh.style.transform='rotate('+((m+s/60)*6)+'deg)';
+    hh.style.transform='rotate('+(((h%12)+m/60)*30)+'deg)';
+    digital.innerHTML=pad(h)+'<span class="blink">:</span>'+pad(m)+'<span class="blink">:</span>'+pad(s);
+    dateline.textContent=days[now.getDay()]+' // '+pad(now.getDate())+' '+months[now.getMonth()]+' '+now.getFullYear()+' // LOCAL GRID TIME';
+    requestAnimationFrame(tick);
+  })();
+})();
+
+/* ---- marquee ---- */
+(function(){const w='NEONVAULT ✦ THE VAULT ✦ LEADERBOARDS ✦ ACADEMY ✦ COMMUNITY HUB ✦ NO GATEKEEPING ✦ ';
+document.getElementById('mqTrack').textContent=w+w;})();
+
+/* ---- portal cards ---- */
+(function portals(){
+  const P=[
+    ['/games','⟁','THE VAULT','Nine worlds from zen puzzlers to frame-perfect fighters. Filter by genre — or by "newbie friendly" if you are just jacking in.'],
+    ['/leaderboards','♛','LEADERBOARDS','Live rankings for every game, charted in real time. Post your own scores and watch your name climb the grid.'],
+    ['/academy','◇','NEWBIE ACADEMY','A zero-judgment skill path: from "which button is X" to your first ranked season. Plus a full jargon decoder.'],
+    ['/community','✉','COMMUNITY HUB','LFG calls, clips, hot takes and newbie questions. Every post earns XP. Kindness is the meta here.'],
+    ['/profile','✦','YOUR PROFILE','Jack in, earn XP for everything you do, unlock badges, and track your personal bests across all nine worlds.'],
+    ['/academy#glossary','⬡','JARGON DECODER','24 terms every gamer hears in week one — decoded in plain language. GG, meta, smurf, rollback… all of it.'],
+  ];
+  document.getElementById('portals').innerHTML=P.map(([href,icon,t,d])=>
+    '<a class="gcard portal reveal hoverable" href="'+href+'">'+
+    '<div class="icon" style="color:var(--magenta)">'+icon+'</div><h3>'+t+'</h3><p>'+d+'</p>'+
+    '<span class="go">OPEN ▸</span></a>').join('');
+  // re-run reveal binding for injected nodes
+  if(window.gsap&&window.ScrollTrigger){
+    document.querySelectorAll('#portals .reveal').forEach(el=>{
+      el.classList.add('on');
+      gsap.fromTo(el,{y:60,opacity:0},{y:0,opacity:1,duration:1,ease:'power3.out',
+        scrollTrigger:{trigger:el,start:'top 88%'}});
+    });
+  }else{
+    document.querySelectorAll('#portals .reveal').forEach(el=>el.classList.add('on'));
+  }
+})();
+
+/* ---- live stats ---- */
+(function stats(){
+  function counter(el,target,suffix){
+    let t0=null;
+    function step(ts){if(!t0)t0=ts;const k=Math.min(1,(ts-t0)/1600);const e=1-Math.pow(1-k,3);
+      const v=Math.floor(target*e);
+      el.textContent=(v>=1e6?(v/1e6).toFixed(1)+'M':v.toLocaleString())+(suffix||'');
+      if(k<1)requestAnimationFrame(step);}
+    requestAnimationFrame(step);
+  }
+  NV.api('/stats').then(s=>{
+    counter(document.getElementById('st-players'),s.players);
+    counter(document.getElementById('st-scores'),s.scoresToday);
+    counter(document.getElementById('st-games'),s.games);
+    counter(document.getElementById('st-posts'),s.posts);
+    document.getElementById('engineLine').textContent=
+      '// CORE ONLINE — STORAGE ENGINE: '+s.engine.toUpperCase()+' — UPTIME '+s.uptime+'S';
+  }).catch(()=>{
+    document.getElementById('engineLine').textContent='// CORE OFFLINE — run `npm start` to bring the grid online';
+  });
+})();
+</script>
+</body>
+</html>

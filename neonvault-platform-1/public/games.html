@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Vault — NEONVAULT</title>
+<link rel="stylesheet" href="/vendor/fonts.css">
+<link rel="stylesheet" href="/css/neon.css">
+<script src="/vendor/gsap.min.js"></script>
+<script src="/vendor/ScrollTrigger.min.js"></script>
+<style>
+.filters{display:flex;gap:14px;flex-wrap:wrap;margin-top:5vh;align-items:center}
+.filters .chip{font-family:var(--f-mono);font-size:12px;letter-spacing:.22em;text-transform:uppercase;
+  color:var(--mut);border:1px solid var(--line);background:none;padding:10px 18px;transition:.25s}
+.filters .chip:hover{color:#fff;border-color:var(--magenta)}
+.filters .chip.on{color:#fff;background:rgba(168,85,247,.2);border-color:var(--magenta);
+  box-shadow:0 0 14px rgba(217,70,239,.35)}
+.filters input{max-width:260px}
+.gamecard{cursor:none}
+.gamecard .head{display:flex;justify-content:space-between;align-items:flex-start}
+.gamecard .meta{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}
+.gamecard .newb{font-family:var(--f-mono);font-size:10px;letter-spacing:.25em;color:#34d399;
+  border:1px solid rgba(52,211,153,.5);padding:4px 10px}
+#empty{display:none;text-align:center;padding:10vh 0;color:var(--dim);font-family:var(--f-mono);letter-spacing:.3em}
+.modal .icon{font-size:54px;filter:drop-shadow(0 0 16px currentColor)}
+.modal h2{font-family:var(--f-disp);font-size:34px;color:#fff;margin:14px 0 6px;text-shadow:var(--glow-sm)}
+.modal .tl{color:var(--magenta);font-style:italic;font-size:18px;margin-bottom:18px}
+.modal .desc{color:var(--mut);line-height:1.75;font-size:17px;font-weight:300}
+.modal table.nv{margin-top:24px}
+.modal .actions{margin-top:28px;display:flex;gap:16px;flex-wrap:wrap}
+</style>
+</head>
+<body data-page="games">
+<main>
+<section class="pad">
+  <div class="reveal"><div class="kicker">// SUB-SITE 01 : GAME LIBRARY</div>
+  <h1 class="title glitch" data-text="THE VAULT">THE VAULT</h1>
+  <p class="lead">Nine worlds behind one door. Filter by genre, search by vibe — or hit <span class="cyan">NEWBIE FRIENDLY</span> if this is your first descent.</p></div>
+
+  <div class="filters reveal">
+    <button class="chip on hoverable" data-genre="all">All</button>
+    <button class="chip hoverable" data-genre="racing">Racing</button>
+    <button class="chip hoverable" data-genre="dungeon">Dungeon</button>
+    <button class="chip hoverable" data-genre="rhythm">Rhythm</button>
+    <button class="chip hoverable" data-genre="strategy">Strategy</button>
+    <button class="chip hoverable" data-genre="arena">Arena</button>
+    <button class="chip hoverable" data-genre="puzzle">Puzzle</button>
+    <button class="chip hoverable" data-genre="stealth">Stealth</button>
+    <button class="chip hoverable" data-genre="coop">Co-op</button>
+    <button class="chip hoverable" data-genre="fighting">Fighting</button>
+    <button class="chip hoverable" id="newbieChip" style="color:#34d399;border-color:rgba(52,211,153,.5)">⚑ Newbie friendly</button>
+    <input class="nv" id="search" placeholder="Search the vault…" autocomplete="off">
+  </div>
+
+  <div class="grid g3" id="gameGrid" style="margin-top:6vh"></div>
+  <div id="empty">// NOTHING MATCHES — THE VAULT KEEPS ITS SECRETS</div>
+</section>
+</main>
+
+<div class="modal-back" id="modalBack">
+  <div class="modal" id="modal"></div>
+</div>
+
+<footer class="nv"><div class="fine">NEONVAULT © 2026 — THE VAULT</div></footer>
+<script src="/js/app.js"></script>
+<script>
+'use strict';
+(function vault(){
+  const grid=document.getElementById('gameGrid'),empty=document.getElementById('empty');
+  let state={genre:'all',newbie:false,search:''};
+  const diff=n=>'<span class="diff">'+'◆'.repeat(n).split('').map(c=>'<span class="on">◆</span>').join('')+
+    '<span class="off">'+'◆'.repeat(3-n)+'</span></span>';
+
+  async function load(){
+    const q=new URLSearchParams();
+    if(state.genre!=='all')q.set('genre',state.genre);
+    if(state.newbie)q.set('newbie','true');
+    if(state.search)q.set('search',state.search);
+    let games=[];
+    try{games=await NV.api('/games?'+q.toString());}
+    catch(e){NV.toast(e.message,'err');return;}
+    empty.style.display=games.length?'none':'block';
+    grid.innerHTML=games.map(g=>
+      '<div class="gcard gamecard hoverable" data-id="'+g.id+'">'+
+      '<div class="head"><div class="icon" style="color:'+g.color+'">'+g.icon+'</div>'+
+      (g.newbie?'<span class="newb">⚑ NEWBIE OK</span>':'')+'</div>'+
+      '<h3>'+g.title+'</h3><p style="color:'+g.color+';font-style:italic">'+NV.esc(g.tagline)+'</p>'+
+      '<p style="margin-top:10px">'+NV.esc(g.desc.slice(0,110))+'…</p>'+
+      '<div class="meta"><span class="tag">'+g.genre+'</span><span class="tag cy">'+g.players+' players</span>'+
+      '<span class="tag" style="border:none;padding-left:0">DIFFICULTY '+diff(g.difficulty)+'</span></div></div>').join('');
+    if(window.gsap){gsap.fromTo('#gameGrid .gcard',{y:40,opacity:0},
+      {y:0,opacity:1,duration:.6,stagger:.07,ease:'power3.out'});}
+  }
+
+  /* filter wiring */
+  document.querySelectorAll('.chip[data-genre]').forEach(b=>b.addEventListener('click',()=>{
+    document.querySelectorAll('.chip[data-genre]').forEach(x=>x.classList.remove('on'));
+    b.classList.add('on');state.genre=b.dataset.genre;load();
+  }));
+  document.getElementById('newbieChip').addEventListener('click',e=>{
+    state.newbie=!state.newbie;e.target.classList.toggle('on',state.newbie);load();
+  });
+  let st=null;
+  document.getElementById('search').addEventListener('input',e=>{
+    clearTimeout(st);st=setTimeout(()=>{state.search=e.target.value.trim();load();},250);
+  });
+
+  /* detail modal */
+  const back=document.getElementById('modalBack'),modal=document.getElementById('modal');
+  grid.addEventListener('click',async e=>{
+    const card=e.target.closest('.gamecard');if(!card)return;
+    let g;try{g=await NV.api('/games/'+card.dataset.id);}catch(err){NV.toast(err.message,'err');return;}
+    modal.innerHTML='<button class="x hoverable" id="mx">✕</button>'+
+      '<div class="icon" style="color:'+g.color+'">'+g.icon+'</div>'+
+      '<h2>'+g.title+'</h2><div class="tl">'+NV.esc(g.tagline)+'</div>'+
+      '<div class="row"><span class="tag">'+g.genre+'</span><span class="tag cy">'+g.players+' players</span>'+
+      (g.newbie?'<span class="tag" style="color:#34d399;border-color:rgba(52,211,153,.5)">NEWBIE FRIENDLY</span>':'')+'</div>'+
+      '<p class="desc" style="margin-top:20px">'+NV.esc(g.desc)+'</p>'+
+      '<table class="nv"><thead><tr><th>#</th><th>Top pilots</th><th>Score</th></tr></thead><tbody>'+
+      g.top3.map((s,i)=>'<tr class="podium"><td class="rank">'+(i+1)+'</td><td>'+NV.esc(s.name)+'</td>'+
+        '<td class="mono">'+s.score.toLocaleString()+'</td></tr>').join('')+'</tbody></table>'+
+      '<div class="actions"><a class="btn" href="/leaderboards#'+g.id+'">FULL LEADERBOARD ▸</a>'+
+      '<a class="btn ghost cy" href="/profile">POST A SCORE ▸</a></div>';
+    back.classList.add('open');
+    document.getElementById('mx').addEventListener('click',()=>back.classList.remove('open'));
+  });
+  back.addEventListener('click',e=>{if(e.target===back)back.classList.remove('open');});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape')back.classList.remove('open');});
+
+  load();
+})();
+</script>
+</body>
+</html>

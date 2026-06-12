@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Newbie Academy — NEONVAULT</title>
+<link rel="stylesheet" href="/vendor/fonts.css">
+<link rel="stylesheet" href="/css/neon.css">
+<script src="/vendor/gsap.min.js"></script>
+<script src="/vendor/ScrollTrigger.min.js"></script>
+<style>
+.track-head{margin-top:8vh;display:flex;align-items:center;gap:18px}
+.track-head .ln{flex:1;height:1px;background:linear-gradient(90deg,var(--line),transparent)}
+.track-head h2{font-family:var(--f-disp);font-size:clamp(20px,3vw,30px);color:#fff;
+  letter-spacing:.2em;text-shadow:var(--glow-sm)}
+.guide{display:grid;grid-template-columns:64px 1fr auto;gap:22px;align-items:start;
+  border:1px solid var(--line);background:var(--panel);padding:26px 28px;margin-top:20px;
+  transition:.3s;position:relative;overflow:hidden}
+.guide:hover{border-color:var(--magenta);box-shadow:0 0 24px rgba(217,70,239,.25)}
+.guide .lvl{font-family:var(--f-disp);font-weight:900;font-size:34px;color:transparent;
+  -webkit-text-stroke:1.5px var(--purple)}
+.guide h3{font-family:var(--f-disp);font-size:19px;color:#fff;letter-spacing:.08em}
+.guide p{color:var(--mut);font-weight:300;line-height:1.7;margin-top:10px;font-size:16px;
+  max-height:0;overflow:hidden;opacity:0;transition:max-height .5s,opacity .5s}
+.guide.open p{max-height:300px;opacity:1}
+.guide .mins{font-family:var(--f-mono);font-size:11px;letter-spacing:.25em;color:var(--cyan);white-space:nowrap}
+.guide .openhint{font-family:var(--f-mono);font-size:10px;letter-spacing:.3em;color:var(--dim);margin-top:8px}
+.gloss{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:18px;margin-top:5vh}
+.term{border:1px solid var(--line);background:var(--panel);padding:20px 22px;transition:.25s}
+.term:hover{border-color:var(--cyan);box-shadow:0 0 18px rgba(34,211,238,.25)}
+.term b{font-family:var(--f-disp);color:var(--cyan);letter-spacing:.12em;font-size:15px}
+.term p{color:var(--mut);font-weight:300;margin-top:8px;line-height:1.55;font-size:15px}
+#glsearch{max-width:340px;margin-top:24px}
+.pledge{border:1px solid rgba(52,211,153,.4);background:rgba(52,211,153,.05);padding:34px;
+  margin-top:8vh;text-align:center}
+.pledge h3{font-family:var(--f-disp);color:#34d399;letter-spacing:.2em;font-size:20px;
+  text-shadow:0 0 12px rgba(52,211,153,.6)}
+.pledge p{color:var(--mut);max-width:560px;margin:14px auto 0;line-height:1.8}
+</style>
+</head>
+<body data-page="academy">
+<main>
+<section class="pad">
+  <div class="reveal"><div class="kicker">// SUB-SITE 03 : FOR NEW PILOTS</div>
+  <h1 class="title glitch" data-text="NEWBIE ACADEMY">NEWBIE ACADEMY</h1>
+  <p class="lead">Everyone in the grid was level one once. A zero-judgment skill path from <span class="cyan">"which button is X"</span> to your first ranked season — click any module to expand it.</p></div>
+
+  <div id="tracks"></div>
+
+  <div class="pledge reveal">
+    <h3>⚑ THE ACADEMY PLEDGE</h3>
+    <p>No question is too basic. Nobody here says "git gud" unironically. Asking for help is a pro habit — the best players in the grid review their losses and ask the most questions. Welcome in.</p>
+  </div>
+
+  <div class="track-head reveal" id="glossary"><h2>JARGON DECODER</h2><div class="ln"></div></div>
+  <p class="lead reveal" style="margin-top:14px">24 terms you will hear in week one. Type to filter.</p>
+  <input class="nv reveal" id="glsearch" placeholder="Filter terms… e.g. 'meta'" autocomplete="off">
+  <div class="gloss" id="gloss"></div>
+</section>
+</main>
+<footer class="nv">
+  <div class="big reveal">EVERY PRO WAS A NOOB FIRST</div>
+  <div class="fine">NEONVAULT © 2026 — ACADEMY DIVISION</div>
+</footer>
+<script src="/js/app.js"></script>
+<script>
+'use strict';
+(async function academy(){
+  let guides=[],gloss=[];
+  try{
+    [guides,gloss]=await Promise.all([NV.api('/academy/guides'),NV.api('/academy/glossary')]);
+  }catch(e){NV.toast(e.message,'err');return;}
+
+  /* tracks */
+  const order=['START HERE','SKILL UP','GO RANKED'];
+  const tracksEl=document.getElementById('tracks');
+  tracksEl.innerHTML=order.map(track=>{
+    const list=guides.filter(g=>g.track===track);
+    return '<div class="track-head reveal"><h2>'+track+'</h2><div class="ln"></div></div>'+
+      list.map(g=>'<div class="guide hoverable reveal" data-id="'+g.id+'">'+
+        '<div class="lvl">'+String(g.level).padStart(2,'0')+'</div>'+
+        '<div><h3>'+NV.esc(g.title)+'</h3><p>'+NV.esc(g.body)+'</p>'+
+        '<div class="openhint">▸ CLICK TO EXPAND</div></div>'+
+        '<span class="mins">'+g.mins+' MIN READ</span></div>').join('');
+  }).join('');
+  tracksEl.addEventListener('click',e=>{
+    const g=e.target.closest('.guide');if(!g)return;
+    g.classList.toggle('open');
+    const hint=g.querySelector('.openhint');
+    hint.textContent=g.classList.contains('open')?'▾ CLICK TO COLLAPSE':'▸ CLICK TO EXPAND';
+  });
+
+  /* glossary */
+  const glossEl=document.getElementById('gloss');
+  function renderGloss(q){
+    const list=q?gloss.filter(t=>(t.term+' '+t.def).toLowerCase().includes(q.toLowerCase())):gloss;
+    glossEl.innerHTML=list.map(t=>'<div class="term hoverable"><b>'+NV.esc(t.term)+'</b><p>'+NV.esc(t.def)+'</p></div>').join('')||
+      '<p class="dim mono">// NO MATCHES IN THE DECODER</p>';
+  }
+  renderGloss('');
+  document.getElementById('glsearch').addEventListener('input',e=>renderGloss(e.target.value.trim()));
+
+  /* bind reveals for injected nodes */
+  if(window.gsap&&window.ScrollTrigger){
+    document.querySelectorAll('#tracks .reveal').forEach(el=>{
+      el.classList.add('on');
+      gsap.fromTo(el,{y:40,opacity:0},{y:0,opacity:1,duration:.8,ease:'power3.out',
+        scrollTrigger:{trigger:el,start:'top 90%'}});
+    });
+  }else{
+    document.querySelectorAll('#tracks .reveal').forEach(el=>el.classList.add('on'));
+  }
+})();
+</script>
+</body>
+</html>

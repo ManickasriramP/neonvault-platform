@@ -1,0 +1,8 @@
+/* NEONVAULT vendored fonts — self-hosted, no CDN required */
+@font-face{font-family:'Orbitron';font-style:normal;font-weight:400;font-display:swap;src:url('/vendor/fonts/orbitron-latin-400-normal.woff2') format('woff2')}
+@font-face{font-family:'Orbitron';font-style:normal;font-weight:700;font-display:swap;src:url('/vendor/fonts/orbitron-latin-700-normal.woff2') format('woff2')}
+@font-face{font-family:'Orbitron';font-style:normal;font-weight:900;font-display:swap;src:url('/vendor/fonts/orbitron-latin-900-normal.woff2') format('woff2')}
+@font-face{font-family:'Rajdhani';font-style:normal;font-weight:300;font-display:swap;src:url('/vendor/fonts/rajdhani-latin-300-normal.woff2') format('woff2')}
+@font-face{font-family:'Rajdhani';font-style:normal;font-weight:500;font-display:swap;src:url('/vendor/fonts/rajdhani-latin-500-normal.woff2') format('woff2')}
+@font-face{font-family:'Rajdhani';font-style:normal;font-weight:700;font-display:swap;src:url('/vendor/fonts/rajdhani-latin-700-normal.woff2') format('woff2')}
+@font-face{font-family:'Share Tech Mono';font-style:normal;font-weight:400;font-display:swap;src:url('/vendor/fonts/share-tech-mono-latin-400-normal.woff2') format('woff2')}

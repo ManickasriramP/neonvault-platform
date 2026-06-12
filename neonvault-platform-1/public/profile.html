@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Profile — NEONVAULT</title>
+<link rel="stylesheet" href="/vendor/fonts.css">
+<link rel="stylesheet" href="/css/neon.css">
+<script src="/vendor/gsap.min.js"></script>
+<script src="/vendor/ScrollTrigger.min.js"></script>
+<script src="/vendor/chart.umd.min.js"></script>
+<style>
+.authwrap{max-width:480px;margin:4vh auto 0}
+.switch{display:flex;margin-bottom:26px}
+.switch button{flex:1;font-family:var(--f-disp);font-size:13px;letter-spacing:.25em;color:var(--mut);
+  background:none;border:1px solid var(--line);padding:14px;transition:.25s}
+.switch button.on{color:#fff;background:rgba(168,85,247,.18);border-color:var(--magenta);
+  box-shadow:inset 0 0 20px rgba(124,58,237,.25)}
+.profgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:34px;margin-top:5vh;align-items:start}
+@media(max-width:900px){.profgrid{grid-template-columns:1fr}}
+.idcard{text-align:center;padding:44px 30px}
+.idcard .avatar{width:110px;height:110px;border-radius:50%;margin:0 auto;display:flex;
+  align-items:center;justify-content:center;font-family:var(--f-disp);font-size:44px;font-weight:900;color:#fff;
+  background:radial-gradient(circle at 35% 30%,var(--violet),#2e1065);
+  border:2px solid var(--magenta);box-shadow:0 0 28px rgba(217,70,239,.5);text-shadow:var(--glow-sm)}
+.idcard h2{font-family:var(--f-disp);font-size:28px;color:#fff;margin-top:20px;letter-spacing:.1em;text-shadow:var(--glow-sm)}
+.idcard .lvbig{font-family:var(--f-mono);color:var(--cyan);letter-spacing:.3em;margin-top:8px}
+.xpbar{margin-top:26px;text-align:left}
+.xpbar .lbl{display:flex;justify-content:space-between;font-family:var(--f-mono);font-size:10px;
+  letter-spacing:.25em;color:var(--mut);margin-bottom:8px}
+.badges{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;margin-top:26px}
+.badge{width:74px;padding:12px 6px;border:1px solid var(--line);text-align:center;transition:.25s}
+.badge:hover{border-color:var(--magenta);box-shadow:0 0 14px rgba(217,70,239,.35)}
+.badge .i{font-size:24px;filter:drop-shadow(0 0 8px var(--magenta))}
+.badge .n{font-family:var(--f-mono);font-size:8px;letter-spacing:.12em;color:var(--mut);margin-top:6px;text-transform:uppercase}
+#bestChartBox{height:300px;position:relative}
+#bestChartBox canvas{position:absolute;inset:26px}
+.logoutrow{margin-top:30px;display:flex;gap:14px;justify-content:center}
+.err-inline{color:#f87171;font-family:var(--f-mono);font-size:12px;letter-spacing:.1em;margin-top:14px;min-height:16px}
+</style>
+</head>
+<body data-page="profile">
+<main>
+<section class="pad">
+  <div class="reveal center"><div class="kicker">// SUB-SITE 05 : IDENTITY</div>
+  <h1 class="title glitch" data-text="PILOT CONSOLE">PILOT CONSOLE</h1></div>
+  <div id="content"></div>
+</section>
+</main>
+<footer class="nv"><div class="fine">NEONVAULT © 2026 — IDENTITY DIVISION</div></footer>
+<script src="/js/app.js"></script>
+<script>
+'use strict';
+(function profile(){
+  const content=document.getElementById('content');
+
+  /* ---------- logged OUT: auth forms ---------- */
+  function renderAuth(){
+    content.innerHTML='<div class="authwrap panel reveal on">'+
+      '<div class="switch"><button id="swIn" class="on hoverable">JACK IN</button>'+
+      '<button id="swUp" class="hoverable">NEW PILOT</button></div>'+
+      '<div id="authForm"></div><div class="err-inline" id="authErr"></div></div>';
+    let mode='login';
+    const form=document.getElementById('authForm');
+    function paint(){
+      form.innerHTML='<label class="nv">Handle</label>'+
+        '<input class="nv" id="u" placeholder="e.g. noscope_nora" autocomplete="username">'+
+        '<label class="nv">Passcode</label>'+
+        '<input class="nv" id="p" type="password" placeholder="min 6 characters" autocomplete="current-password">'+
+        (mode==='register'?'<p class="dim" style="margin-top:14px;font-size:14px">New pilots get <span class="cyan">+30 XP</span> and the Jacked In badge on arrival.</p>':'')+
+        '<button class="btn hoverable" id="go" style="width:100%;margin-top:22px">'+
+        (mode==='login'?'OPEN THE VAULT ▸':'CREATE PILOT ▸')+'</button>';
+      document.getElementById('go').addEventListener('click',submit);
+      document.getElementById('p').addEventListener('keydown',e=>{if(e.key==='Enter')submit();});
+    }
+    async function submit(){
+      const u=document.getElementById('u').value.trim(),p=document.getElementById('p').value;
+      const errEl=document.getElementById('authErr');errEl.textContent='';
+      try{
+        const r=await NV.api('/auth/'+(mode==='login'?'login':'register'),
+          {method:'POST',body:{username:u,password:p}});
+        NV.setSession(r.token,r.user);
+        NV.toast('Welcome to the grid, '+NV.esc(r.user.username)+'.','xp','ACCESS GRANTED');
+        renderProfile();
+      }catch(e){errEl.textContent='// '+e.message;}
+    }
+    document.getElementById('swIn').addEventListener('click',e=>{mode='login';
+      e.target.classList.add('on');document.getElementById('swUp').classList.remove('on');paint();});
+    document.getElementById('swUp').addEventListener('click',e=>{mode='register';
+      e.target.classList.add('on');document.getElementById('swIn').classList.remove('on');paint();});
+    paint();
+  }
+
+  /* ---------- logged IN: dashboard ---------- */
+  async function renderProfile(){
+    let me;
+    try{me=await NV.api('/me');}
+    catch(e){renderAuth();return;}
+    NV.setSession(NV.token,me.user); // refresh cached level/xp
+    const u=me.user;
+    const prevLvXp=Math.pow(u.level-1,2)*60;
+    const pct=Math.min(100,Math.round((u.xp-prevLvXp)/(me.nextLevelXp-prevLvXp)*100));
+    content.innerHTML='<div class="profgrid">'+
+      '<div class="panel idcard reveal on">'+
+      '<div class="avatar">'+NV.esc(u.username.slice(0,2).toUpperCase())+'</div>'+
+      '<h2>'+NV.esc(u.username)+'</h2>'+
+      '<div class="lvbig">LEVEL '+u.level+' — '+u.xp+' XP</div>'+
+      '<div class="xpbar"><div class="lbl"><span>LV.'+u.level+'</span><span>'+u.xp+' / '+me.nextLevelXp+' XP</span><span>LV.'+(u.level+1)+'</span></div>'+
+      '<div class="bar"><i style="width:'+pct+'%"></i></div></div>'+
+      '<div class="badges">'+(me.badges.length?me.badges.map(b=>
+        '<div class="badge hoverable" title="'+NV.esc(b.desc)+'"><div class="i">'+b.icon+'</div><div class="n">'+NV.esc(b.name)+'</div></div>').join(''):
+        '<p class="dim mono" style="font-size:11px;letter-spacing:.2em">// NO BADGES YET — GO MAKE NOISE</p>')+'</div>'+
+      '<div class="logoutrow"><a class="btn ghost cy" href="/leaderboards">POST A SCORE ▸</a>'+
+      '<button class="btn ghost hoverable" id="logout">JACK OUT</button></div>'+
+      '</div>'+
+      '<div>'+
+      '<div class="panel reveal on" id="bestChartBox"><span class="kicker">// PERSONAL BESTS</span><canvas id="bests"></canvas></div>'+
+      '<div class="panel reveal on" style="margin-top:30px"><span class="kicker">// FIELD MANUAL</span>'+
+      '<p class="dim" style="margin-top:14px;line-height:1.8">Scores: <span class="cyan">+25 XP</span> · Posts: <span class="cyan">+15 XP</span> · Level = √(XP/60)+1. '+
+      (me.bestScores.length?'':'You have no scores yet — open the <a href="/leaderboards" style="color:var(--magenta)">leaderboards</a> and transmit your first one.')+'</p></div>'+
+      '</div></div>';
+    document.getElementById('logout').addEventListener('click',async()=>{
+      try{await NV.api('/auth/logout',{method:'POST'});}catch(e){}
+      NV.clearSession();NV.toast('Session terminated. The grid will remember you.');renderAuth();
+    });
+    if(window.Chart&&me.bestScores.length){
+      new Chart(document.getElementById('bests'),{
+        type:'bar',
+        data:{labels:me.bestScores.map(s=>s.game),
+          datasets:[{data:me.bestScores.map(s=>s.best),
+            backgroundColor:'rgba(34,211,238,.45)',borderColor:'#22d3ee',borderWidth:1.5}]},
+        options:{responsive:true,maintainAspectRatio:false,
+          plugins:{legend:{display:false}},
+          scales:{x:{grid:{display:false},ticks:{color:'#e9d5ff',font:{family:'Rajdhani',size:12}}},
+            y:{grid:{color:'rgba(168,85,247,.12)'},ticks:{color:'#a78bfa',font:{family:'Share Tech Mono',size:10}}}}}});
+    }else{
+      const box=document.getElementById('bestChartBox');
+      box.style.height='auto';
+      if(!me.bestScores.length){
+        box.innerHTML='<span class="kicker">// PERSONAL BESTS</span>'+
+          '<p class="dim mono" style="margin-top:20px;letter-spacing:.2em;font-size:12px">// EMPTY — THE GRID AWAITS YOUR FIRST SCORE</p>';
+      }else{
+        // Chart.js unavailable → plain neon bar list fallback
+        const max=Math.max.apply(null,me.bestScores.map(s=>s.best));
+        box.innerHTML='<span class="kicker">// PERSONAL BESTS</span>'+
+          me.bestScores.map(s=>'<div style="margin-top:18px"><div class="row spread">'+
+            '<span>'+NV.esc(s.game)+'</span><span class="mono cyan">'+s.best.toLocaleString()+'</span></div>'+
+            '<div class="bar" style="margin-top:8px"><i style="width:'+Math.round(s.best/max*100)+'%"></i></div></div>').join('');
+      }
+    }
+  }
+
+  if(NV.token)renderProfile();else renderAuth();
+})();
+</script>
+</body>
+</html>

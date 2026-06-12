@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Community Hub — NEONVAULT</title>
+<link rel="stylesheet" href="/vendor/fonts.css">
+<link rel="stylesheet" href="/css/neon.css">
+<script src="/vendor/gsap.min.js"></script>
+<script src="/vendor/ScrollTrigger.min.js"></script>
+<style>
+.hubgrid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(280px,.8fr);gap:34px;margin-top:6vh;align-items:start}
+@media(max-width:980px){.hubgrid{grid-template-columns:1fr}}
+.tagbar{display:flex;gap:10px;flex-wrap:wrap;margin-top:4vh}
+.tagbar button{font-family:var(--f-mono);font-size:11px;letter-spacing:.25em;text-transform:uppercase;
+  color:var(--mut);border:1px solid var(--line);background:none;padding:9px 16px;transition:.25s}
+.tagbar button.on{color:#fff;background:rgba(168,85,247,.2);border-color:var(--magenta);
+  box-shadow:0 0 12px rgba(217,70,239,.3)}
+.post{border:1px solid var(--line);background:var(--panel);padding:24px 26px;margin-top:20px;
+  transition:.3s;position:relative}
+.post:hover{border-color:rgba(217,70,239,.6)}
+.post .top{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.post .who{font-family:var(--f-disp);font-size:14px;color:#fff;letter-spacing:.08em}
+.post .lv{font-family:var(--f-mono);font-size:10px;color:var(--cyan);letter-spacing:.15em}
+.post .when{font-family:var(--f-mono);font-size:10px;color:var(--dim);letter-spacing:.15em;margin-left:auto}
+.post .body{margin-top:12px;color:var(--ink);font-weight:300;line-height:1.7;font-size:16.5px}
+.post .foot{margin-top:16px;display:flex;gap:14px;align-items:center}
+.boost{background:none;border:1px solid var(--line);color:var(--mut);font-family:var(--f-mono);
+  font-size:11px;letter-spacing:.2em;padding:7px 14px;transition:.25s}
+.boost:hover{color:#fff;border-color:var(--magenta);box-shadow:0 0 10px rgba(217,70,239,.35)}
+.boost.liked{color:var(--magenta);border-color:var(--magenta);text-shadow:0 0 8px var(--magenta)}
+#composer textarea{min-height:110px;resize:vertical}
+#charCount{font-family:var(--f-mono);font-size:10px;color:var(--dim);letter-spacing:.2em;text-align:right;margin-top:6px}
+.rules li{color:var(--mut);font-weight:300;line-height:1.8;margin-left:18px}
+.rules b{color:var(--cyan);font-weight:600}
+</style>
+</head>
+<body data-page="hub">
+<main>
+<section class="pad">
+  <div class="reveal"><div class="kicker">// SUB-SITE 04 : TRANSMISSIONS</div>
+  <h1 class="title glitch" data-text="COMMUNITY HUB">COMMUNITY HUB</h1>
+  <p class="lead">LFG calls, clips, hot takes, newbie questions. Every transmission earns <span class="cyan">+15 XP</span>. Kindness is the meta.</p></div>
+
+  <div class="tagbar reveal" id="tagbar">
+    <button class="on hoverable" data-tag="all">All</button>
+    <button class="hoverable" data-tag="general">General</button>
+    <button class="hoverable" data-tag="newbie">Newbie</button>
+    <button class="hoverable" data-tag="lfg">LFG</button>
+    <button class="hoverable" data-tag="clips">Clips</button>
+    <button class="hoverable" data-tag="strategy">Strategy</button>
+  </div>
+
+  <div class="hubgrid">
+    <div id="feed"></div>
+    <div>
+      <div class="panel reveal" id="composer">
+        <span class="kicker">// NEW TRANSMISSION</span>
+        <div id="composeInner" style="margin-top:16px"></div>
+      </div>
+      <div class="panel reveal" style="margin-top:30px">
+        <span class="kicker">// HUB PROTOCOL</span>
+        <ul class="rules" style="margin-top:14px">
+          <li><b>Newbie questions are sacred.</b> Answer them or scroll past.</li>
+          <li><b>GG every match.</b> Even the ugly ones.</li>
+          <li><b>Boost generously.</b> The ▲ button is free.</li>
+          <li><b>No gatekeeping.</b> The vault has nine doors and zero bouncers.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+<footer class="nv"><div class="fine">NEONVAULT © 2026 — COMMUNITY HUB</div></footer>
+<script src="/js/app.js"></script>
+<script>
+'use strict';
+(function hub(){
+  let tag='all';
+  const feed=document.getElementById('feed');
+
+  async function load(){
+    let posts;
+    try{posts=await NV.api('/posts'+(tag!=='all'?'?tag='+tag:''));}
+    catch(e){NV.toast(e.message,'err');return;}
+    feed.innerHTML=posts.length?posts.map(p=>
+      '<div class="post"><div class="top">'+
+      '<span class="who">'+NV.esc(p.name)+'</span>'+
+      (p.level?'<span class="lv">LV.'+p.level+'</span>':'<span class="lv dim">GRID BOT</span>')+
+      '<span class="tag" style="font-size:9px;padding:3px 9px">'+p.tag+'</span>'+
+      '<span class="when">'+NV.timeago(p.created_at)+'</span></div>'+
+      '<div class="body">'+NV.esc(p.body)+'</div>'+
+      '<div class="foot"><button class="boost hoverable'+(p.liked?' liked':'')+'" data-id="'+p.id+'">▲ BOOST '+p.likes+'</button></div>'+
+      '</div>').join(''):
+      '<p class="dim mono" style="margin-top:30px">// SILENCE ON THIS CHANNEL — BE THE FIRST</p>';
+    if(window.gsap)gsap.fromTo('#feed .post',{y:30,opacity:0},{y:0,opacity:1,duration:.5,stagger:.06,ease:'power3.out'});
+  }
+
+  document.getElementById('tagbar').addEventListener('click',e=>{
+    const b=e.target.closest('button');if(!b)return;
+    document.querySelectorAll('#tagbar button').forEach(x=>x.classList.remove('on'));
+    b.classList.add('on');tag=b.dataset.tag;load();
+  });
+
+  feed.addEventListener('click',async e=>{
+    const b=e.target.closest('.boost');if(!b)return;
+    if(!NV.user){NV.toast('Jack in to boost transmissions.','err','LOCKED');return;}
+    try{await NV.api('/posts/'+b.dataset.id+'/like',{method:'POST'});load();}
+    catch(err){NV.toast(err.message,'err');}
+  });
+
+  /* composer */
+  const inner=document.getElementById('composeInner');
+  if(!NV.user){
+    inner.innerHTML='<p class="dim" style="line-height:1.7">Jack in to transmit. First post unlocks the <span class="cyan">First Transmission</span> badge.</p>'+
+      '<a class="btn cy ghost" style="margin-top:16px" href="/profile">JACK IN ▸</a>';
+  }else{
+    inner.innerHTML='<label class="nv">Channel</label>'+
+      '<select class="nv" id="postTag"><option value="general">General</option><option value="newbie">Newbie</option>'+
+      '<option value="lfg">LFG</option><option value="clips">Clips</option><option value="strategy">Strategy</option></select>'+
+      '<label class="nv">Message</label>'+
+      '<textarea class="nv" id="postBody" maxlength="500" placeholder="Speak into the grid…"></textarea>'+
+      '<div id="charCount">0 / 500</div>'+
+      '<button class="btn hoverable" id="postBtn" style="width:100%;margin-top:14px">TRANSMIT ▸</button>';
+    const ta=document.getElementById('postBody');
+    ta.addEventListener('input',()=>document.getElementById('charCount').textContent=ta.value.length+' / 500');
+    document.getElementById('postBtn').addEventListener('click',async()=>{
+      try{
+        const r=await NV.api('/posts',{method:'POST',
+          body:{body:ta.value,tag:document.getElementById('postTag').value}});
+        ta.value='';document.getElementById('charCount').textContent='0 / 500';
+        NV.toast('Transmission live. +'+r.xpAwarded+' XP','xp','SENT');
+        load();
+      }catch(err){NV.toast(err.message,'err','REJECTED');}
+    });
+  }
+
+  load();
+  setInterval(load,15000);
+})();
+</script>
+</body>
+</html>
